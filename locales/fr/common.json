@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "Vous êtes sur le point de {{action}} {{count}} versions de nœud",
   "You are editing compatibility settings for the most recent version of this node": "Vous êtes en train de modifier les paramètres de compatibilité pour la version la plus récente de ce nœud",
   "You can contact the publisher via GitHub:": "Vous pouvez contacter l'éditeur via GitHub :",
-  "You can contact the publisher via email:": "Vous pouvez contacter l'éditeur par email :",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "Vous n'avez pas encore de rédacteurs. Créez d'abord un rédacteur pour revendiquer des nœuds.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "Votre jeton d'authentification Firebase. Cela est utilisé pour authentifier les requêtes API.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "Votre compte GitHub ({{username}}) a été vérifié avec des permissions d'administrateur sur le dépôt. Vous pouvez maintenant revendiquer le nœud {{nodeName}} en tant qu'éditeur : {{publisherName}}.",

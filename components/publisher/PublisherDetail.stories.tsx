@@ -38,9 +38,7 @@ const mockPublisher: Publisher = {
     {
       user: {
         name: "Test User",
-        email: "test@example.com",
       },
-      role: "owner",
     },
   ],
 };

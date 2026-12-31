@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "Вы собираетесь {{action}} {{count}} версий узлов",
   "You are editing compatibility settings for the most recent version of this node": "Вы редактируете настройки совместимости для последней версии этого узла",
   "You can contact the publisher via GitHub:": "Вы можете связаться с издателем через GitHub:",
-  "You can contact the publisher via email:": "Вы можете связаться с издателем по email:",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "У вас еще нет ни одного издателя. Сначала создайте издателя, чтобы заявить на узлы.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "Ваш токен аутентификации Firebase. Это используется для аутентификации API-запросов.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "Ваш аккаунт GitHub ({{username}}) был проверен с административными правами доступа к репозиторию. Теперь вы можете заявить на узел {{nodeName}} как издатель: {{publisherName}}.",

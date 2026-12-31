@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "{{count}} düğüm sürüm(ler)ini {{action}} üzere siniz",
   "You are editing compatibility settings for the most recent version of this node": "Bu düğümün en son sürümü için uyumluluk ayarlarını düzenliyorsunuz.",
   "You can contact the publisher via GitHub:": "Yayıncıyla GitHub üzerinden iletişime geçebilirsiniz:",
-  "You can contact the publisher via email:": "Yayıncıyla e-posta yoluyla iletişime geçebilirsiniz:",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "Henüz herhangi bir yayıncınız yok. Düğümleri sahiplenmek için öncelikle bir yayıncı oluşturun.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "Firebase kimlik doğrulama belirteciniz. Bu, API isteklerini doğrulamak için kullanılır.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "GitHub hesabınız ({{username}}), depoya yönetici izinleriyle doğrulandı. Artık {{nodeName}} düğümünü, yayıncı olarak: {{publisherName}} sahiplenebilirsiniz.",

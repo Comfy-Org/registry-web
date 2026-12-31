@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "You are about to {{action}} {{count}} node versions",
   "You are editing compatibility settings for the most recent version of this node": "You are editing compatibility settings for the most recent version of this node",
   "You can contact the publisher via GitHub:": "You can contact the publisher via GitHub:",
-  "You can contact the publisher via email:": "You can contact the publisher via email:",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "You don't have any publishers yet. Create a publisher first to claim nodes.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "Your Firebase authentication token. This is used for authenticating API requests.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.",

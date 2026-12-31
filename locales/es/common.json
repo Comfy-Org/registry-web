@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "Estás a punto de {{action}} {{count}} versiones de nodo",
   "You are editing compatibility settings for the most recent version of this node": "Está editando la configuración de compatibilidad para la versión más reciente de este nodo.",
   "You can contact the publisher via GitHub:": "Puedes contactar al editor a través de GitHub:",
-  "You can contact the publisher via email:": "Puede contactar con el editor a través de email:",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "Aún no tienes ningún editor. Crea un editor primero para reclamar nodos.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "Su token de autenticación de Firebase. Esto se usa para autenticar solicitudes de API.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "Tu cuenta de GitHub ({{username}}) ha sido verificada con permisos de administrador para el repositorio. Ahora puedes reclamar el nodo {{nodeName}} como editor: {{publisherName}}.",
