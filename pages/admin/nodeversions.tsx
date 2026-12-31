@@ -23,7 +23,7 @@ import { NodeVersionStatusToReadable } from "src/mapper/nodeversion";
 import { INVALIDATE_CACHE_OPTION, shouldInvalidate } from "@/components/cache-control";
 import { CustomPagination } from "@/components/common/CustomPagination";
 import withAdmin from "@/components/common/HOC/authAdmin";
-import MailtoNodeVersionModal from "@/components/MailtoNodeVersionModal";
+import ContactPublisherModal from "@/components/ContactPublisherModal";
 import { NodeStatusBadge } from "@/components/NodeStatusBadge";
 import { NodeStatusReason, zStatusReason } from "@/components/NodeStatusReason";
 import { AdminCreateNodeFormModal } from "@/components/nodes/AdminCreateNodeFormModal";
@@ -55,8 +55,7 @@ function NodeVersionList({}) {
   const lastCheckedRef = useRef<string | null>(null);
   const generateTokenMutation = useGenerateAdminToken();
 
-  // Contact button, send issues or email to node version publisher
-  const [mailtoNv, setMailtoNv] = useState<NodeVersion | null>(null);
+  const [contactNv, setContactNv] = useState<NodeVersion | null>(null);
 
   // todo: optimize this, use fallback value instead of useEffect
   React.useEffect(() => {
@@ -1065,13 +1064,13 @@ function NodeVersionList({}) {
                 )}
               </div>
               <div className="flex gap-2">
-                <Button color="gray" onClick={() => setMailtoNv(nv)}>
+                <Button color="gray" onClick={() => setContactNv(nv)}>
                   {t("Contact Publisher")}
                 </Button>
-                <MailtoNodeVersionModal
-                  nodeVersion={mailtoNv ?? undefined}
-                  open={!!mailtoNv}
-                  onClose={() => setMailtoNv(null)}
+                <ContactPublisherModal
+                  nodeVersion={contactNv ?? undefined}
+                  open={!!contactNv}
+                  onClose={() => setContactNv(null)}
                 />
               </div>
             </div>

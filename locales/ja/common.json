@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "あなたは{{count}}個のノードバージョンを{{action}}しようとしています",
   "You are editing compatibility settings for the most recent version of this node": "あなたはこのノードの最新バージョンの互換性設定を編集しています。",
   "You can contact the publisher via GitHub:": "あなたはGitHubを通じてパブリッシャーに連絡することができます：",
-  "You can contact the publisher via email:": "あなたはメールでパブリッシャーに連絡することができます：",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "まだパブリッシャーがありません。ノードを請求するためにまずパブリッシャーを作成してください。",
   "Your Firebase authentication token. This is used for authenticating API requests.": "あなたのFirebase認証トークンです。これはAPIリクエストの認証に使用されます。",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "あなたのGitHubアカウント（{{username}}）がリポジトリの管理者権限で確認されました。現在、パブリッシャー：{{publisherName}}としてノード{{nodeName}}を請求することができます。",

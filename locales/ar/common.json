@@ -484,7 +484,6 @@
   "You are about to {{action}} {{count}} node versions": "أنت على وشك {{action}} {{count}} إصدار عقدة",
   "You are editing compatibility settings for the most recent version of this node": "أنت تقوم بتحرير إعدادات التوافق لأحدث إصدار من هذه العقدة.",
   "You can contact the publisher via GitHub:": "يمكنك الاتصال بالناشر عبر GitHub:",
-  "You can contact the publisher via email:": "يمكنك الاتصال بالناشر عبر البريد الإلكتروني:",
   "You don't have any publishers yet. Create a publisher first to claim nodes.": "ليس لديك أي ناشرين حتى الآن. قم بإنشاء ناشر أولاً للمطالبة بالعقد.",
   "Your Firebase authentication token. This is used for authenticating API requests.": "رمز التحقق من هوية Firebase الخاص بك. يُستخدم هذا للتحقق من هوية طلبات API.",
   "Your GitHub account ({{username}}) has been verified with admin permissions to the repository. You can now claim node {{nodeName}} as publisher: {{publisherName}}.": "تم التحقق من حساب GitHub الخاص بك ({{username}}) بوصول المسؤول إلى المستودع. يمكنك الآن المطالبة بعقدة {{nodeName}} كناشر: {{publisherName}}.",
