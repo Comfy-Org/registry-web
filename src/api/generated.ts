@@ -12737,7 +12737,10 @@ export type PublishNodeVersion201 = {
 };
 
 export type GetPermissionOnPublisher200 = {
+  /** Whether the caller is allowed to manage this publisher. True for an owner, and for a registry admin whether or not the admin owns it. A ban on the caller is not taken into account: a banned owner gets true and is still refused when editing. */
   canEdit?: boolean;
+  /** Whether the caller holds the owner permission on this publisher. Being a registry admin does not make it true. It answers whether the caller acts as the publisher itself, and it must not be read as permission to edit, which is canEdit. */
+  isOwner?: boolean;
 };
 
 export type CreatePersonalAccessToken201 = {
