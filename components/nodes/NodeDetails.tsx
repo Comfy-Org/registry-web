@@ -17,6 +17,7 @@ import {
   type ListNodeVersionsParams,
   useBanPublisherNode,
   useGetNode,
+  useGetPermissionOnPublisher,
   useGetPermissionOnPublisherNodes,
   useGetUser,
   useListNodeVersions,
@@ -158,30 +159,29 @@ const NodeDetails = () => {
   const user = identity.data
   const isAdmin = user?.isAdmin
   const canEdit = isAdmin || permissions?.canEdit
-  // canEdit includes the legacy admin bypass; only the caller's own publishers
-  // identify the author's role. Keep this identity-bound and out of persisted public data.
-  const ownPublishers = useListPublishersForUser({
+  const ownership = useGetPermissionOnPublisher(publisherId ?? '', {
     query: {
       ...privateQueryOptions,
       queryKey: [
         PRIVATE_REGISTRY_KEY,
         firebaseUser?.uid,
-        'feedback-publishers',
+        'feedback-ownership',
+        publisherId,
       ],
       enabled:
         privateFeedbackEnabled && !!firebaseUser && !!publisherId && !!canEdit,
     },
   })
-  const isOwner = ownPublishers.data?.some(({ id }) => id === publisherId)
+  const isOwner = ownership.data?.isOwner
   const feedbackIdentityDenied =
     isPrivateRegistryAccessDenied(identity.error) ||
-    isPrivateRegistryAccessDenied(ownPublishers.error)
+    isPrivateRegistryAccessDenied(ownership.error)
   // A temporary metadata outage must not switch roles or discard an unsent reply.
   const feedbackRole =
     firebaseUser &&
     canEdit &&
     identity.data &&
-    ownPublishers.data &&
+    isOwner !== undefined &&
     !feedbackIdentityDenied
       ? isOwner
         ? 'author'

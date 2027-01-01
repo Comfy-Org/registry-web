@@ -14,10 +14,10 @@ import { PRIVATE_REGISTRY_KEY } from '@/src/api/privateRegistry'
 let client: QueryClient
 let canEdit = true
 let isAdmin = false
-let ownsPublisher = true
-let ownPublishersStatus = 200
-let ownPublishersReady = Promise.resolve()
-let releaseOwnPublishers: (() => void) | undefined
+let isOwner: boolean | undefined = true
+let ownershipStatus = 200
+let ownershipReady = Promise.resolve()
+let releaseOwnership: (() => void) | undefined
 let threadRequests: URL[] = []
 let messageRequests: URL[] = []
 let acceptReply = false
@@ -71,10 +71,10 @@ const meta: Meta<typeof AuthorPage> = {
   beforeEach: () => {
     canEdit = true
     isAdmin = false
-    ownsPublisher = true
-    ownPublishersStatus = 200
-    ownPublishersReady = Promise.resolve()
-    releaseOwnPublishers = undefined
+    isOwner = true
+    ownershipStatus = 200
+    ownershipReady = Promise.resolve()
+    releaseOwnership = undefined
     threadRequests = []
     messageRequests = []
     acceptReply = false
@@ -164,11 +164,14 @@ const meta: Meta<typeof AuthorPage> = {
         http.get('*/users', () =>
           HttpResponse.json({ id: 'firebase-user-123', isAdmin })
         ),
-        http.get('*/users/publishers', async () => {
-          await ownPublishersReady
+        http.get('*/users/publishers', () =>
+          HttpResponse.json(canEdit ? [publisher] : [])
+        ),
+        http.get('*/publishers/example-publisher/permissions', async () => {
+          await ownershipReady
           return HttpResponse.json(
-            canEdit && ownsPublisher ? [publisher] : [],
-            { status: ownPublishersStatus }
+            { canEdit: true, isOwner },
+            { status: ownershipStatus }
           )
         }),
         http.get(
@@ -232,7 +235,7 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
   return {
     beforeEach: () => {
       isAdmin = admin
-      ownsPublisher = owner
+      isOwner = owner
       acceptReply = true
     },
     play: async ({ canvasElement }) => {
@@ -267,18 +270,18 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
       if (owner) expect(resolve).toBeNull()
       else expect(resolve).toBeInTheDocument()
       await userEvent.type(input, 'Reply from the selected role.')
-      ownPublishersStatus = 500
+      ownershipStatus = 500
       await client.refetchQueries({
         queryKey: [
           PRIVATE_REGISTRY_KEY,
           'firebase-user-123',
-          'feedback-publishers',
+          'feedback-ownership',
         ],
       })
       expect(input).toBeInTheDocument()
       expect(input).toHaveValue('Reply from the selected role.')
       expect(messageRequests).toHaveLength(0)
-      ownPublishersStatus = 200
+      ownershipStatus = 200
       await userEvent.click(
         canvas.getByRole('button', {
           name: owner ? 'Send reply' : 'Send feedback',
@@ -294,10 +297,7 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
 }
 export const OwnerRepliesAsAuthor = feedbackRoleStory(false, true)
 export const AdminOwnerRepliesAsAuthor = feedbackRoleStory(true, true)
-export const AdminWithoutOwnershipUsesAdminScope = feedbackRoleStory(
-  true,
-  false
-)
+export const AdminMemberUsesAdminScope = feedbackRoleStory(true, false)
 
 const awaitingReview = feedbackHandlers(false, 'empty')
 export const AwaitingRegistryReview: Story = {
@@ -338,9 +338,9 @@ export const AwaitingRegistryReview: Story = {
 export const OwnershipMustLoadBeforeFeedback: Story = {
   beforeEach: () => {
     isAdmin = true
-    ownPublishersStatus = 500
-    ownPublishersReady = new Promise<void>((resolve) => {
-      releaseOwnPublishers = resolve
+    ownershipStatus = 500
+    ownershipReady = new Promise<void>((resolve) => {
+      releaseOwnership = resolve
     })
     versionsReady = new Promise<void>((resolve) => {
       releaseVersions = resolve
@@ -354,7 +354,7 @@ export const OwnershipMustLoadBeforeFeedback: Story = {
           queryKey: [
             PRIVATE_REGISTRY_KEY,
             'firebase-user-123',
-            'feedback-publishers',
+            'feedback-ownership',
           ],
         })
       ).toBe(1)
@@ -365,13 +365,13 @@ export const OwnershipMustLoadBeforeFeedback: Story = {
       canvas.queryByRole('button', { name: /Private feedback/ })
     ).toBeNull()
     expect(requests).toHaveLength(0)
-    releaseOwnPublishers!()
+    releaseOwnership!()
     await waitFor(() => expect(client.isFetching()).toBe(0))
     expect(
       canvas.queryByRole('button', { name: /Private feedback/ })
     ).toBeNull()
     expect(requests).toHaveLength(0)
-    ownPublishersStatus = 200
+    ownershipStatus = 200
     await client.refetchQueries({ queryKey: [PRIVATE_REGISTRY_KEY] })
     await userEvent.click(
       await canvas.findByRole('button', { name: /Private feedback/ })
@@ -384,12 +384,12 @@ export const OwnershipMustLoadBeforeFeedback: Story = {
       canvas.getByLabelText('Private reply to the Registry team'),
       'Discard this draft when access is denied.'
     )
-    ownPublishersStatus = 403
+    ownershipStatus = 403
     await client.refetchQueries({
       queryKey: [
         PRIVATE_REGISTRY_KEY,
         'firebase-user-123',
-        'feedback-publishers',
+        'feedback-ownership',
       ],
     })
     await waitFor(() =>
@@ -407,6 +407,29 @@ export const OwnershipMustLoadBeforeFeedback: Story = {
     )
   },
 }
+
+export const MissingOwnershipAnswerHidesFeedback: Story = {
+  beforeEach: () => {
+    isAdmin = true
+    isOwner = undefined
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click((await canvas.findAllByText('More'))[0])
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(
+      canvas.queryByRole('button', { name: /Private feedback/ })
+    ).toBeNull()
+    expect(requests).toHaveLength(0)
+  },
+}
+export const MemberGetsNoFeedbackRole: Story = {
+  beforeEach: () => {
+    isOwner = false
+  },
+  play: MissingOwnershipAnswerHidesFeedback.play,
+}
+
 export const UnresolvedVersions: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
