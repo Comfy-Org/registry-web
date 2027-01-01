@@ -9,6 +9,8 @@ import { feedbackFixture, versionId } from './feedback.fixtures'
 import { PRIVATE_REGISTRY_KEY } from '@/src/api/privateRegistry'
 
 let admin = false
+let owner: boolean | undefined = true
+let ownershipStatus = 200
 let failure = false
 let transferred = false
 let identityStatus = 200
@@ -31,6 +33,8 @@ const meta: Meta<typeof ReferencePage> = {
   component: ReferencePage,
   beforeEach: () => {
     admin = false
+    owner = true
+    ownershipStatus = 200
     failure = false
     transferred = false
     identityStatus = 200
@@ -57,6 +61,14 @@ const meta: Meta<typeof ReferencePage> = {
             )
           return HttpResponse.json({ id: 'firebase-user-123', isAdmin: admin })
         }),
+        http.get('*/publishers/:publisherId/permissions', () =>
+          ownershipStatus === 200 && (admin || owner)
+            ? HttpResponse.json({ canEdit: true, isOwner: owner })
+            : HttpResponse.json(
+                { message: 'Unavailable' },
+                { status: ownershipStatus === 200 ? 403 : ownershipStatus }
+              )
+        ),
         http.get(/\/feedback$/, ({ request }) => {
           requests.push(request.url)
           if (failure)
@@ -117,6 +129,7 @@ export const OwnerReadsArchivedReference: Story = {
 export const AdminReadsSameReference: Story = {
   beforeEach: () => {
     admin = true
+    owner = false
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(feedbackFixture().messages[0].body)
@@ -126,6 +139,30 @@ export const AdminReadsSameReference: Story = {
       ),
     ])
   },
+}
+export const AdminOwnerReadsReferenceAsAuthor: Story = {
+  beforeEach: () => {
+    admin = true
+  },
+  play: OwnerReadsArchivedReference.play,
+}
+export const NonOwnerMakesNoFeedbackRequest: Story = {
+  beforeEach: () => {
+    owner = false
+  },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText(
+      'Feedback is unavailable or you no longer have access.'
+    )
+    expect(requests.filter((url) => url.endsWith('/feedback'))).toEqual([])
+  },
+}
+export const MissingOwnershipAnswerMakesNoFeedbackRequest: Story = {
+  beforeEach: () => {
+    admin = true
+    owner = undefined
+  },
+  play: NonOwnerMakesNoFeedbackRequest.play,
 }
 export const InaccessibleReference: Story = {
   beforeEach: () => {
@@ -155,6 +192,7 @@ export const WrongThreadDoesNotOpenAnotherConversation: Story = {
 export const WrongPublisherDoesNotOpenMatchingThread: Story = {
   beforeEach: () => {
     admin = true
+    owner = false
   },
   parameters: {
     nextjs: {
@@ -167,6 +205,7 @@ export const WrongPublisherDoesNotOpenMatchingThread: Story = {
 export const TransferDoesNotRetargetAnOldReference: Story = {
   beforeEach: () => {
     admin = true
+    owner = false
     transferred = true
   },
   play: async ({ canvasElement }) => {
@@ -233,6 +272,37 @@ export const IdentityRefreshPreservesDraftUntilAccessIsDenied: Story = {
     expect(canvas.queryByRole('textbox')).toBeNull()
     expect(canvas.queryByText(feedbackFixture().messages[0].body)).toBeNull()
     identityStatus = 200
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    expect(await canvas.findByRole('textbox')).toHaveValue('')
+  },
+}
+
+export const OwnershipRefreshPreservesDraftUntilAccessIsDenied: Story = {
+  beforeEach: () => {
+    open = true
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const draft = 'The same installation issue persists in 1.0.1.'
+    await userEvent.type(await canvas.findByRole('textbox'), draft)
+    const ownership = {
+      queryKey: [
+        PRIVATE_REGISTRY_KEY,
+        'firebase-user-123',
+        'feedback-ownership',
+      ],
+    }
+    ownershipStatus = 500
+    await client.refetchQueries(ownership)
+    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveValue(draft))
+    ownershipStatus = 403
+    await client.refetchQueries(ownership)
+    await canvas.findByText(
+      'Feedback is unavailable or you no longer have access.'
+    )
+    expect(canvas.queryByRole('textbox')).toBeNull()
+    expect(canvas.queryByText(feedbackFixture().messages[0].body)).toBeNull()
+    ownershipStatus = 200
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
     expect(await canvas.findByRole('textbox')).toHaveValue('')
   },

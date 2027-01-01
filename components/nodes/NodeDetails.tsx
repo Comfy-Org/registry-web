@@ -17,7 +17,6 @@ import {
   type ListNodeVersionsParams,
   useBanPublisherNode,
   useGetNode,
-  useGetPermissionOnPublisher,
   useGetPermissionOnPublisherNodes,
   useGetUser,
   useListNodeVersions,
@@ -34,6 +33,10 @@ import {
   clearPrivateRegistryCache,
 } from '@/src/api/privateRegistry'
 import { useFeedbackInbox } from '@/components/feedback/useFeedbackInbox'
+import {
+  feedbackRoleFor,
+  usePublisherOwnership,
+} from '@/components/feedback/useFeedbackRole'
 import { privateFeedbackEnabled } from '@/components/feedback/useVersionFeedback'
 import { UnresolvedFeedbackBadge } from '@/components/feedback/UnresolvedFeedbackBadge'
 import { SupersedeFeedback } from '@/components/feedback/SupersedeFeedback'
@@ -159,35 +162,14 @@ const NodeDetails = () => {
   const user = identity.data
   const isAdmin = user?.isAdmin
   const canEdit = isAdmin || permissions?.canEdit
-  const ownership = useGetPermissionOnPublisher(publisherId ?? '', {
-    query: {
-      ...privateQueryOptions,
-      queryKey: [
-        PRIVATE_REGISTRY_KEY,
-        firebaseUser?.uid,
-        'feedback-ownership',
-        publisherId,
-      ],
-      enabled:
-        privateFeedbackEnabled && !!firebaseUser && !!publisherId && !!canEdit,
-    },
-  })
-  const isOwner = ownership.data?.isOwner
+  const ownership = usePublisherOwnership(publisherId, !!canEdit)
   const feedbackIdentityDenied =
     isPrivateRegistryAccessDenied(identity.error) ||
     isPrivateRegistryAccessDenied(ownership.error)
   // A temporary metadata outage must not switch roles or discard an unsent reply.
   const feedbackRole =
-    firebaseUser &&
-    canEdit &&
-    identity.data &&
-    isOwner !== undefined &&
-    !feedbackIdentityDenied
-      ? isOwner
-        ? 'author'
-        : isAdmin
-          ? 'admin'
-          : undefined
+    firebaseUser && canEdit && identity.data && !feedbackIdentityDenied
+      ? feedbackRoleFor(isAdmin, ownership.data?.isOwner)
       : undefined
   const feedback = useFeedbackInbox(
     feedbackRole ?? 'author',

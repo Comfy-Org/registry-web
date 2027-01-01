@@ -3,6 +3,10 @@ import { useRouter } from 'next/router'
 import { z } from 'zod'
 import withAuth from '@/components/common/HOC/withAuth'
 import { FeedbackThread } from '@/components/feedback/FeedbackThread'
+import {
+  feedbackRoleFor,
+  usePublisherOwnership,
+} from '@/components/feedback/useFeedbackRole'
 import { privateFeedbackEnabled } from '@/components/feedback/useVersionFeedback'
 import { useGetUser } from '@/src/api/generated'
 import {
@@ -32,6 +36,11 @@ function FeedbackReferencePage() {
       enabled: privateFeedbackEnabled && !!user && reference.success,
     },
   })
+  const ownership = usePublisherOwnership(
+    reference.data?.publisherId,
+    reference.success
+  )
+  const role = feedbackRoleFor(identity.data?.isAdmin, ownership.data?.isOwner)
   if (!privateFeedbackEnabled)
     return (
       <p className="p-6 text-gray-200">
@@ -45,12 +54,24 @@ function FeedbackReferencePage() {
         {t('This feedback reference is invalid.')}
       </p>
     )
-  if (identity.isPending) return <Spinner aria-label={t('Loading feedback')} />
-  if (isPrivateRegistryAccessDenied(identity.error) || !identity.data)
+  if (identity.isPending || ownership.isPending)
+    return <Spinner aria-label={t('Loading feedback')} />
+  if (
+    isPrivateRegistryAccessDenied(identity.error) ||
+    isPrivateRegistryAccessDenied(ownership.error) ||
+    !identity.data ||
+    !role
+  )
     return (
       <div role="alert" className="space-y-3 p-6 text-gray-200">
         <p>{t('Feedback is unavailable or you no longer have access.')}</p>
-        <Button color="gray" onClick={() => void identity.refetch()}>
+        <Button
+          color="gray"
+          onClick={() => {
+            void identity.refetch()
+            void ownership.refetch()
+          }}
+        >
           {t('Try again')}
         </Button>
       </div>
@@ -58,10 +79,7 @@ function FeedbackReferencePage() {
   return (
     <main className="mx-auto max-w-4xl space-y-4 p-6 text-gray-200">
       <h1 className="text-xl font-semibold">{t('Feedback reference')}</h1>
-      <FeedbackThread
-        {...reference.data}
-        role={identity.data.isAdmin ? 'admin' : 'author'}
-      />
+      <FeedbackThread {...reference.data} role={role} />
     </main>
   )
 }
