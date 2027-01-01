@@ -14,10 +14,10 @@ import { PRIVATE_REGISTRY_KEY } from '@/src/api/privateRegistry'
 let client: QueryClient
 let canEdit = true
 let isAdmin = false
-let memberRole = 'owner'
-let publisherStatus = 200
-let releasePublisher: (() => void) | undefined
-let holdPublisher = false
+let ownsPublisher = true
+let ownPublishersStatus = 200
+let ownPublishersReady = Promise.resolve()
+let releaseOwnPublishers: (() => void) | undefined
 let threadRequests: URL[] = []
 let messageRequests: URL[] = []
 let acceptReply = false
@@ -71,10 +71,10 @@ const meta: Meta<typeof AuthorPage> = {
   beforeEach: () => {
     canEdit = true
     isAdmin = false
-    memberRole = 'owner'
-    publisherStatus = 200
-    releasePublisher = undefined
-    holdPublisher = false
+    ownsPublisher = true
+    ownPublishersStatus = 200
+    ownPublishersReady = Promise.resolve()
+    releaseOwnPublishers = undefined
     threadRequests = []
     messageRequests = []
     acceptReply = false
@@ -101,22 +101,6 @@ const meta: Meta<typeof AuthorPage> = {
     },
     msw: {
       handlers: [
-        http.get('*/publishers/example-publisher', async () => {
-          if (holdPublisher)
-            await new Promise<void>((resolve) => {
-              releasePublisher = resolve
-            })
-          return HttpResponse.json(
-            {
-              ...publisher,
-              members: [
-                { user: { id: 'another-owner' }, role: 'owner' },
-                { user: { id: 'firebase-user-123' }, role: memberRole },
-              ],
-            },
-            { status: publisherStatus }
-          )
-        }),
         http.get('*/nodes/:nodeId', ({ params }) =>
           HttpResponse.json({
             id: params.nodeId,
@@ -180,9 +164,13 @@ const meta: Meta<typeof AuthorPage> = {
         http.get('*/users', () =>
           HttpResponse.json({ id: 'firebase-user-123', isAdmin })
         ),
-        http.get('*/users/publishers', () =>
-          HttpResponse.json(canEdit ? [publisher] : [])
-        ),
+        http.get('*/users/publishers', async () => {
+          await ownPublishersReady
+          return HttpResponse.json(
+            canEdit && ownsPublisher ? [publisher] : [],
+            { status: ownPublishersStatus }
+          )
+        }),
         http.get(
           '*/publishers/example-publisher/nodes/:nodeId/permissions',
           () => HttpResponse.json({ canEdit })
@@ -244,7 +232,7 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
   return {
     beforeEach: () => {
       isAdmin = admin
-      memberRole = owner ? 'owner' : 'member'
+      ownsPublisher = owner
       acceptReply = true
     },
     play: async ({ canvasElement }) => {
@@ -279,18 +267,18 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
       if (owner) expect(resolve).toBeNull()
       else expect(resolve).toBeInTheDocument()
       await userEvent.type(input, 'Reply from the selected role.')
-      publisherStatus = 500
+      ownPublishersStatus = 500
       await client.refetchQueries({
         queryKey: [
           PRIVATE_REGISTRY_KEY,
           'firebase-user-123',
-          'feedback-publisher',
+          'feedback-publishers',
         ],
       })
       expect(input).toBeInTheDocument()
       expect(input).toHaveValue('Reply from the selected role.')
       expect(messageRequests).toHaveLength(0)
-      publisherStatus = 200
+      ownPublishersStatus = 200
       await userEvent.click(
         canvas.getByRole('button', {
           name: owner ? 'Send reply' : 'Send feedback',
@@ -306,7 +294,10 @@ function feedbackRoleStory(admin: boolean, owner: boolean): Story {
 }
 export const OwnerRepliesAsAuthor = feedbackRoleStory(false, true)
 export const AdminOwnerRepliesAsAuthor = feedbackRoleStory(true, true)
-export const AdminMemberUsesAdminScope = feedbackRoleStory(true, false)
+export const AdminWithoutOwnershipUsesAdminScope = feedbackRoleStory(
+  true,
+  false
+)
 
 const awaitingReview = feedbackHandlers(false, 'empty')
 export const AwaitingRegistryReview: Story = {
@@ -347,29 +338,40 @@ export const AwaitingRegistryReview: Story = {
 export const OwnershipMustLoadBeforeFeedback: Story = {
   beforeEach: () => {
     isAdmin = true
-    holdPublisher = true
-    publisherStatus = 500
+    ownPublishersStatus = 500
+    ownPublishersReady = new Promise<void>((resolve) => {
+      releaseOwnPublishers = resolve
+    })
     versionsReady = new Promise<void>((resolve) => {
       releaseVersions = resolve
     })
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await waitFor(() => expect(typeof releasePublisher).toBe('function'))
+    await waitFor(() =>
+      expect(
+        client.isFetching({
+          queryKey: [
+            PRIVATE_REGISTRY_KEY,
+            'firebase-user-123',
+            'feedback-publishers',
+          ],
+        })
+      ).toBe(1)
+    )
     releaseVersions!()
     await userEvent.click((await canvas.findAllByText('More'))[0])
     expect(
       canvas.queryByRole('button', { name: /Private feedback/ })
     ).toBeNull()
     expect(requests).toHaveLength(0)
-    releasePublisher!()
+    releaseOwnPublishers!()
     await waitFor(() => expect(client.isFetching()).toBe(0))
     expect(
       canvas.queryByRole('button', { name: /Private feedback/ })
     ).toBeNull()
     expect(requests).toHaveLength(0)
-    holdPublisher = false
-    publisherStatus = 200
+    ownPublishersStatus = 200
     await client.refetchQueries({ queryKey: [PRIVATE_REGISTRY_KEY] })
     await userEvent.click(
       await canvas.findByRole('button', { name: /Private feedback/ })
@@ -382,12 +384,12 @@ export const OwnershipMustLoadBeforeFeedback: Story = {
       canvas.getByLabelText('Private reply to the Registry team'),
       'Discard this draft when access is denied.'
     )
-    publisherStatus = 403
+    ownPublishersStatus = 403
     await client.refetchQueries({
       queryKey: [
         PRIVATE_REGISTRY_KEY,
         'firebase-user-123',
-        'feedback-publisher',
+        'feedback-publishers',
       ],
     })
     await waitFor(() =>
